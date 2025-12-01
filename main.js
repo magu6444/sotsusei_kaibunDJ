@@ -125,11 +125,21 @@ const parameterRanges = {
   scatter: { min: 0, max: 200, step: 5, current: 0 },
   thickness: { min: 0.3, max: 1.5, step: 0.1, current: 0.6 },
   weight: { min: 100, max: 900, step: 100, current: 400 },
-  size: { min: 10, max: 240, step: 10, current: 120 }
+  size: { min: 20, max: 240, step: 10, current: 120 }
 };
 
 // Keyboard event listener for numpad keys
 let encoderValue = 0;
+
+// Debounce timer for text updates
+let updateTextTimeout = null;
+
+function debouncedUpdateText(text) {
+  if (updateTextTimeout) clearTimeout(updateTextTimeout);
+  updateTextTimeout = setTimeout(() => {
+    if (currentText) updateTextOnTorus(currentText);
+  }, 100); // 100ms delay
+}
 
 function initKeyboardControl() {
   console.log('🎹 Initializing keyboard control...');
@@ -1653,7 +1663,24 @@ let textSprites = [];
 
 
 
+// Texture cache to prevent recreating textures for same char/style
+let textureCache = {};
+
+function clearTextureCache() {
+  Object.values(textureCache).forEach(t => t.dispose());
+  textureCache = {};
+}
+
 function createTextTexture(text, color = 'white') {
+  // Create cache key based on text, color, weight, and size
+  // Use current fontWeight for all patterns
+  const weight = fontWeight;
+  const cacheKey = `${text}_${color}_${weight}_${fontSize}`;
+
+  if (textureCache[cacheKey]) {
+    return textureCache[cacheKey];
+  }
+
   const canvas = document.createElement('canvas');
   const size = 256;
   canvas.width = size;
@@ -1663,15 +1690,15 @@ function createTextTexture(text, color = 'white') {
   // Transparent background
   context.clearRect(0, 0, size, size);
 
-  // Use current fontWeight for Pattern 2
-  const weight = (currentPreset === 'preset2') ? fontWeight : 400;
-  context.font = `${weight} 120px "Noto Sans JP", sans-serif`;
+  context.font = `${fontWeight} ${fontSize}px "Noto Sans JP", sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillStyle = color;
   context.fillText(text, size / 2, size / 2);
 
-  return new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(canvas);
+  textureCache[cacheKey] = texture;
+  return texture;
 }
 
 // Create a texture with repeated text for the ribbon
@@ -1712,7 +1739,16 @@ function createRibbonTextTexture(text) {
   return texture;
 }
 
+// Track last text for Pattern 2 to avoid unnecessary regeneration
+let lastPattern2Text = null;
+
 function updateTextOnTorus(text) {
+  // Clear texture cache when updating all text (likely param change)
+  // But we can keep it if only text content changed... 
+  // For simplicity and to ensure params update, we clear on param changes.
+  // Since updateTextOnTorus is called on param changes, we don't need to clear explicitly unless memory concern.
+  // Let's keep cache growing for now, it's small (chars * colors).
+
   // Clean up existing sprites ONLY if preset changed or we need a full reset
   // For Pattern 5, we want to reuse sprites to avoid stuttering
   if (currentPreset !== 'preset5' || (textSprites.length > 0 && !textSprites[0].userData.isPattern5)) {
@@ -1730,8 +1766,12 @@ function updateTextOnTorus(text) {
 
 
   // Pattern 2: Create ASCII background sprites
+  // Only update if text content changed or preset just switched to 2
   if (currentPreset === 'preset2') {
-    createAsciiBackgroundSprites(text);
+    if (text !== lastPattern2Text || pattern2BackgroundSprites.length === 0) {
+      createAsciiBackgroundSprites(text);
+      lastPattern2Text = text;
+    }
   }
   // No special text handling needed - torus will be shown based on preset.showTorus
 
@@ -1824,13 +1864,19 @@ function updateTextOnTorus(text) {
           sprite = existingSprites[spriteIndex];
           sprite.visible = true;
 
-          // Check if texture update needed
-          if (sprite.userData.char !== char || sprite.userData.color !== textColor) {
+          // Check if texture update needed (char, color, weight, or size changed)
+          if (sprite.userData.char !== char ||
+            sprite.userData.color !== textColor ||
+            sprite.userData.weight !== fontWeight ||
+            sprite.userData.size !== fontSize) {
             const texture = createTextTexture(char, textColor);
-            if (sprite.material.map) sprite.material.map.dispose();
+            // Don't dispose map if it's cached!
+            // if (sprite.material.map) sprite.material.map.dispose();
             sprite.material.map = texture;
             sprite.userData.char = char;
             sprite.userData.color = textColor;
+            sprite.userData.weight = fontWeight;
+            sprite.userData.size = fontSize;
           }
         } else {
           const texture = createTextTexture(char, textColor);
@@ -1844,12 +1890,17 @@ function updateTextOnTorus(text) {
             isPattern5Text: true,
             isPattern5: true,
             char: char,
-            color: textColor
+            color: textColor,
+            weight: fontWeight,
+            size: fontSize
           };
           scene.add(sprite);
         }
 
-        sprite.scale.set(0.8, 0.8, 1);
+        // Scale based on fontSize (base 0.8 at size 120)
+        // Ensure scale is updated even for reused sprites
+        const scale = fontSize / 150;
+        sprite.scale.set(scale, scale, 1);
         sprite.renderOrder = 1;
 
         // Initial position (X only, Y updated in animate)
@@ -1902,7 +1953,9 @@ function updateTextOnTorus(text) {
       polygonOffsetUnits: -1
     });
     const sprite = new THREE.Sprite(spriteMaterial);
-    sprite.scale.set(0.6, 0.6, 1);
+    // Scale based on fontSize (base 0.6 at size 120)
+    const scale = fontSize / 200;
+    sprite.scale.set(scale, scale, 1);
     sprite.renderOrder = 999;
     sprite.userData.index = index;
     sprite.userData.totalChars = chars.length;
@@ -2421,7 +2474,7 @@ function animate() {
       // Enhanced audio-reactive scale for Patterns 3 and 4
       if (currentPreset === 'preset3' || currentPreset === 'preset4') {
         // Much stronger reaction - bass affects overall size, mid affects per-character variation
-        const baseScale = 0.6;
+        const baseScale = fontSize / 200; // Use fontSize instead of fixed 0.6
         const bassScale = 1.0 + audio.bass * 1.2;
         const midVariation = (Math.sin(charIndex + elapsedTime * 2) * 0.5 + 0.5) * audio.mid * 0.6;
         const finalScale = baseScale * bassScale * (1.0 + midVariation);
@@ -2465,3 +2518,46 @@ function handleResize() {
 window.addEventListener('resize', handleResize);
 // Call once to set initial size
 handleResize();
+
+// Start Overlay Handler
+document.getElementById('startOverlay').addEventListener('click', async () => {
+  const overlay = document.getElementById('startOverlay');
+
+  // Try to start audio context first (needed for some browsers)
+  if (audioContext && audioContext.state === 'suspended') {
+    await audioContext.resume();
+  }
+
+  // Ensure playlist is loaded
+  if (playlist.length === 0) {
+    console.log('⏳ Waiting for tracks to load...');
+    await loadPreloadedTracks();
+  }
+
+  // Start audio
+  if (playlist.length > 0) {
+    if (currentTrackIndex === -1) {
+      loadTrack(0);
+    }
+
+    playAudio().then(() => {
+      console.log('✅ Audio started by user interaction');
+      // Hide overlay only on success
+      overlay.style.opacity = '0';
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 500);
+    }).catch(err => {
+      console.warn('⚠️ Audio start failed:', err);
+      alert('Audio failed to start: ' + err.message + '. Please try clicking again.');
+    });
+  } else {
+    console.error('❌ No tracks found in playlist');
+    alert('No music tracks found. Please check console.');
+    // Hide overlay anyway so user can at least see visuals
+    overlay.style.opacity = '0';
+    setTimeout(() => {
+      overlay.style.display = 'none';
+    }, 500);
+  }
+});
