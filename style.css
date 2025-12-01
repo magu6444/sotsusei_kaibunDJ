@@ -1,0 +1,449 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: #000000;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: background-color 0.5s ease;
+}
+
+#app {
+    width: 100vw;
+    height: 100vh;
+    display: block;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+#controls {
+    position: absolute;
+    top: auto;
+    left: auto;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+    color: white;
+    /* Default Theme: White */
+    font-family: 'Space Mono', monospace;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    max-height: 90vh;
+    overflow-y: auto;
+    width: 220px;
+    font-size: 11px;
+}
+
+/* Dark Theme Override */
+#controls.dark-ui {
+    color: black;
+    /* Dark Theme: Black */
+}
+
+.midi-status {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 2px;
+    margin-bottom: 6px;
+    font-size: 9px;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.midi-status.connected {
+    background: rgba(50, 100, 50, 0.4);
+}
+
+.midi-indicator {
+    font-size: 8px;
+    color: rgba(255, 100, 100, 0.6);
+}
+
+.midi-status.connected .midi-indicator {
+    color: rgba(100, 255, 100, 0.8);
+    animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.4;
+    }
+}
+
+.midi-text {
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.knob-mode {
+    padding: 4px 8px;
+    background: rgba(200, 200, 200, 0.6);
+    border: 1px solid rgba(180, 180, 180, 0.5);
+    border-radius: 2px;
+    margin-bottom: 6px;
+    font-size: 9px;
+    color: rgba(60, 60, 60, 0.9);
+    text-align: center;
+    font-weight: 500;
+}
+
+.knob-mode.volume-mode {
+    background: rgba(120, 80, 60, 0.4);
+    border-color: rgba(255, 150, 100, 0.3);
+    color: rgba(255, 220, 200, 0.8);
+}
+
+.control-group {
+    margin-bottom: 10px;
+    pointer-events: auto;
+    background: transparent;
+    padding: 0;
+    border: none;
+}
+
+/* Force all text elements to inherit the theme color */
+label,
+.value-display,
+#controls span,
+#controls div {
+    color: inherit;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Inputs and Buttons use currentColor to match the theme */
+input[type="text"] {
+    width: 100%;
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    font-family: 'Space Mono', monospace;
+    padding: 5px;
+    box-sizing: border-box;
+    border-radius: 0;
+    pointer-events: auto;
+    /* Ensure input is clickable */
+}
+
+input[type="text"]::placeholder {
+    color: currentColor;
+    opacity: 0.5;
+    font-size: 10px;
+}
+
+input[type="text"]:focus {
+    outline: none;
+    background: transparent;
+}
+
+/* Wireframe Slider Style */
+input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 10px 0;
+    height: 20px;
+    color: inherit;
+    /* Ensure currentColor works */
+}
+
+/* WebKit Track */
+input[type="range"]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    /* Match theme */
+    border: none;
+    cursor: pointer;
+}
+
+/* WebKit Thumb */
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 12px;
+    width: 2px;
+    background: currentColor;
+    /* Match theme */
+    margin-top: -12px;
+    /* Adjust based on track height if needed, usually -6px for center but this is inverted T style */
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    transform: translateY(0.5px);
+}
+
+/* Firefox Track */
+input[type="range"]::-moz-range-track {
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    /* Match theme */
+    border: none;
+    cursor: pointer;
+}
+
+/* Firefox Thumb */
+input[type="range"]::-moz-range-thumb {
+    height: 12px;
+    width: 2px;
+    background: currentColor;
+    /* Match theme */
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+    transform: translateY(-6px);
+}
+
+button {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    transition: all 0.3s ease;
+    pointer-events: auto;
+    border-radius: 0;
+}
+
+/* Button Hover/Active - Invert Colors */
+/* Since we can't easily invert currentColor, we set specific colors for hover/active based on theme context */
+
+/* Default (White Theme) Hover/Active */
+#controls:not(.dark-ui) button:hover,
+#controls:not(.dark-ui) button.active {
+    background: white;
+    color: black;
+}
+
+/* Dark Theme Hover/Active */
+#controls.dark-ui button:hover,
+#controls.dark-ui button.active {
+    background: black;
+    color: white;
+}
+
+.value-display {
+    float: right;
+    font-size: 12px;
+}
+
+.button-group {
+    display: flex;
+    gap: 4px;
+}
+
+.preset-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    padding: 5px;
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: 'Space Mono', monospace;
+}
+
+.preset-btn:hover {
+    background: rgba(128, 128, 128, 0.2);
+}
+
+/* Preset Button Active State */
+#controls:not(.dark-ui) .preset-btn.active {
+    background: white;
+    color: black;
+    border-color: white;
+}
+
+#controls.dark-ui .preset-btn.active {
+    background: black;
+    color: white;
+    border-color: black;
+}
+
+.audio-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    padding: 4px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: 'Noto Sans JP', sans-serif;
+    margin-bottom: 3px;
+}
+
+.audio-btn:hover {
+    background: rgba(100, 100, 100, 0.6);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.track-list {
+    max-height: 120px;
+    overflow-y: auto;
+    margin: 4px 0;
+}
+
+.track-item {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    color: rgba(255, 255, 255, 0.9);
+    padding: 4px 6px;
+    border-radius: 2px;
+    font-size: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 2px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.track-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.track-item.active {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.9);
+    color: rgba(0, 0, 0, 0.95);
+}
+
+.track-item .track-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.track-item .track-remove {
+    margin-left: 4px;
+    color: rgba(255, 100, 100, 0.7);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.track-item .track-remove:hover {
+    color: rgba(255, 100, 100, 1);
+}
+
+.audio-controls {
+    display: flex;
+    gap: 3px;
+}
+
+.audio-controls .audio-btn {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.loop-btn.active {
+    background: rgba(100, 200, 100, 0.4);
+    border-color: rgba(100, 200, 100, 0.6);
+    color: #ffffff;
+}
+
+.track-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.track-list::-webkit-scrollbar-track {
+    background: rgba(40, 40, 40, 0.5);
+    border-radius: 2px;
+}
+
+.track-list::-webkit-scrollbar-thumb {
+    background: rgba(100, 100, 100, 0.5);
+    border-radius: 2px;
+}
+
+.track-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(120, 120, 120, 0.7);
+}
+
+/* Light theme for Pattern 2 */
+body.light-theme {
+    color: white !important;
+}
+
+body.light-theme .control-group label,
+body.light-theme .value-display,
+body.light-theme .midi-text {
+    color: white !important;
+}
+
+body.light-theme input[type="range"] {
+    accent-color: white !important;
+    border-color: white !important;
+}
+
+body.light-theme #textInput {
+    color: white !important;
+    border-color: white !important;
+}
+
+body.light-theme .preset-btn {
+    border-color: white !important;
+    color: white !important;
+}
+
+body.light-theme .preset-btn.active {
+    background: white !important;
+    color: black !important;
+}
+
+/* Hide audio controls for stealth autoplay */
+#audioPlay,
+#trackList,
+#audioLoop,
+.audio-btn,
+.track-list {
+    display: none !important;
+}
+.track-display {
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    text-align: center;
+    opacity: 0.7;
+    letter-spacing: 1px;
+}

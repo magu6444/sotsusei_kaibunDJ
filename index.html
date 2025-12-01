@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gradient Torus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@100..900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+    <div id="controls">
+        <div id="midiStatus" class="midi-status">
+            <span class="midi-indicator">●</span>
+            <span class="midi-text">MIDI</span>
+        </div>
+        <input type="text" id="textInput" placeholder="text..." maxlength="50" />
+        <div id="currentTrackDisplay" class="track-display"></div>
+
+        <div class="control-group">
+            <button id="audioPlay" class="audio-btn" style="display:none">▶ 再生</button>
+            <div id="trackList" class="track-list"></div>
+        </div>
+
+        <video id="cameraPreview" style="display:none;"></video>
+        <canvas id="photoCanvas" style="display:none"></canvas>
+        <div id="photoStatus" style="display:none;"></div>
+
+        <div class="control-group">
+            <div class="button-group">
+                <button id="preset1" class="preset-btn active">1</button>
+                <button id="preset2" class="preset-btn">2</button>
+                <button id="preset3" class="preset-btn">3</button>
+                <button id="preset4" class="preset-btn">4</button>
+                <button id="preset5" class="preset-btn">5</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>繰り返し: <span id="repeatValue">1</span></label>
+            <input type="range" id="textRepeat" min="1" max="30" step="1" value="1" />
+        </div>
+
+        <div class="control-group">
+            <label>スピード: <span id="speedValue">1.0</span>x</label>
+            <input type="range" id="speed" min="0" max="3" step="0.1" value="1" />
+        </div>
+
+        <div class="control-group">
+            <label>バラバラ: <span id="scatterValue">0</span>%</label>
+            <input type="range" id="scatter" min="0" max="200" step="5" value="0" />
+        </div>
+
+        <div class="control-group">
+            <label>厚み: <span id="thicknessValue">0.6</span></label>
+            <input type="range" id="thickness" min="0.3" max="1.5" step="0.1" value="0.6" />
+        </div>
+
+        <div class="control-group">
+            <label>ウェイト: <span id="weightValue">400</span></label>
+            <input type="range" id="fontWeight" min="100" max="900" step="100" value="400" />
+        </div>
+
+        <div class="control-group">
+            <label>サイズ: <span id="sizeValue">120</span>px</label>
+            <input type="range" id="fontSize" min="60" max="240" step="10" value="120" />
+        </div>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/main.js"></script>
+</body>
+
+</html>
