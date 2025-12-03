@@ -30,10 +30,26 @@ const mouse = {
   targetY: 0
 };
 
+function updateMouse(x, y) {
+  mouse.targetX = (x / window.innerWidth) * 2 - 1;
+  mouse.targetY = -(y / window.innerHeight) * 2 + 1;
+}
+
 window.addEventListener('mousemove', (event) => {
-  mouse.targetX = (event.clientX / window.innerWidth) * 2 - 1;
-  mouse.targetY = -(event.clientY / window.innerHeight) * 2 + 1;
+  updateMouse(event.clientX, event.clientY);
 });
+
+window.addEventListener('touchmove', (event) => {
+  if (event.touches.length > 0) {
+    updateMouse(event.touches[0].clientX, event.touches[0].clientY);
+  }
+}, { passive: false });
+
+window.addEventListener('touchstart', (event) => {
+  if (event.touches.length > 0) {
+    updateMouse(event.touches[0].clientX, event.touches[0].clientY);
+  }
+}, { passive: false });
 
 // Gradient presets
 const gradientPresets = {
@@ -608,8 +624,55 @@ function toggleVolumeKnobMode() {
   // Deprecated: Knob is now always volume, click cycles patterns
 }
 
+function initUIControls() {
+  // Volume Slider
+  const volumeSlider = document.getElementById('volumeSlider');
+  if (volumeSlider) {
+    volumeSlider.addEventListener('input', (e) => {
+      audioVolume = parseFloat(e.target.value);
+      if (audioElement) {
+        audioElement.volume = audioVolume;
+      }
+      const valDisplay = document.getElementById('volumeValue');
+      if (valDisplay) valDisplay.textContent = Math.round(audioVolume * 100);
+    });
+  }
+
+  // Existing Sliders
+  const sliders = {
+    'textRepeat': 'repeat',
+    'speed': 'speed',
+    'scatter': 'scatter',
+    'thickness': 'thickness',
+    'fontWeight': 'weight',
+    'fontSize': 'size'
+  };
+
+  for (const [id, param] of Object.entries(sliders)) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', (e) => {
+        const value = parseFloat(e.target.value);
+        if (parameterRanges[param]) {
+          parameterRanges[param].current = value;
+        }
+        updateParameterValue(param, value);
+      });
+    }
+  }
+
+  // Preset Buttons
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const presetName = e.target.id;
+      if (presetName) switchPreset(presetName);
+    });
+  });
+}
+
 // Initialize keyboard control on load
 initKeyboardControl();
+initUIControls();
 // Also try MIDI as fallback
 initMIDI();
 
